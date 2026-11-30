@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FITRI NURALIFAH | Simulasi Daya AC</title>
+<style>
+:root{
+  --bg:#3F704D;--paper:#ffffff;--stage:#f7faf6;--ink:#273444;
+  --muted:#718096;--line:#dce3eb;--blue:#3785c8;--blue2:#e7f2fb;
+  --cyan:#179dbb;--orange:#e99b36;--red:#d94b61;--green:#299b75;
+  --shadow:0 5px 18px rgba(10,35,20,.13);
+  --canvas-grid:#e5ecdf;--canvas-axis:#778b7b;--canvas-label:#627568;
+  --phasor-bg:#fbfdf9;--phasor-grid:#e3eadf;--phasor-text:#536657
+}
+body[data-theme="dark"]{
+  --bg:#043927;--paper:#0b4935;--stage:#082f24;--ink:#e6f1e9;
+  --muted:#b0c8b9;--line:#28604b;--blue:#72b5e5;--blue2:#173f35;
+  --shadow:0 5px 18px rgba(0,0,0,.22);
+  --canvas-grid:#1c4b39;--canvas-axis:#a4c0ad;--canvas-label:#c0d4c6;
+  --phasor-bg:#0b4935;--phasor-grid:#28604b;--phasor-text:#d0e2d5
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif;transition:background .25s ease,color .25s ease}
+button,input,select{font:inherit}
+.app{max-width:1500px;margin:auto;padding:18px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:48px;height:42px;border-radius:12px;background:linear-gradient(145deg,#268fc5,#426fbd);display:grid;place-items:center;color:white}
+.brand h1{font-size:20px;letter-spacing:1.5px;margin:0}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.header-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.theme-btn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.94);color:#315a3d;border-radius:9px;padding:8px 11px;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 2px 7px #102c1a22}
+.theme-btn:hover{filter:brightness(.96)}
+body[data-theme="dark"] .theme-btn{background:#123f30;color:#e5f2e9;border-color:#47745e}
+.system-pill{display:flex;align-items:center;gap:8px;border-radius:20px;padding:8px 13px;background:#e7f6ef;color:#247957;font-weight:700;font-size:12px}
+.system-pill .led{width:8px;height:8px;border-radius:50%;background:currentColor}
+.system-pill.warn{background:#fff3df;color:#a96a12}
+.system-pill.trouble{background:#ffe8ec;color:#c7354e;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #d94b6120}}
+.alert{display:none;background:#fff0f2;border:1px solid #f0bac3;border-left:4px solid var(--red);padding:12px 14px;border-radius:10px;margin-bottom:12px;color:#8f2638}
+.alert.show{display:block}
+.alert strong{display:block;margin-bottom:3px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:stretch}
+.stage-card,.side-card,.metrics-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.stage-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);gap:10px}
+.stage-head h2,.side-title{font-size:14px;font-weight:700;margin:0}
+.stage-head small{color:var(--muted);font-size:11px}
+.stage{position:relative;background:var(--stage);min-height:490px;overflow:hidden;border-radius:0 0 12px 12px}
+#waveCanvas{display:block;width:100%;height:auto;min-height:490px;touch-action:pan-y;cursor:ew-resize}
+.readout{position:absolute;top:14px;left:14px;background:#ffffffed;border:1px solid #e5e8eb;border-radius:9px;padding:10px 12px;min-width:180px;box-shadow:0 2px 9px #29384a10}
+.readout-title{font-family:Georgia,serif;font-weight:700;margin-bottom:5px;color:#4b5563}
+.readout-row{display:flex;justify-content:space-between;gap:14px;color:#596779;font-size:12px}
+.readout-row strong{color:#29384a;font-variant-numeric:tabular-nums}
+.stage-note{position:absolute;right:15px;top:17px;text-align:right;color:#648db4;font-size:12px;font-weight:600;max-width:190px}
+.stage-note strong{display:block;font-size:22px;color:#4286bd;font-weight:600}
+.cursor-hint{position:absolute;right:14px;bottom:10px;background:#ffffffd9;border:1px solid #e7e2d7;border-radius:7px;padding:6px 9px;color:#718096;font-size:10px;pointer-events:none}
+.stage-trouble{display:none;position:absolute;inset:0;background:#fff4f5dc;align-items:center;justify-content:center;text-align:center;padding:25px}
+.stage-trouble.show{display:flex}
+.trouble-box{max-width:390px;background:white;border:1px solid #edbdc6;border-radius:12px;padding:22px;box-shadow:var(--shadow)}
+.trouble-icon{font-size:30px;color:var(--red)}
+.trouble-box h3{margin:6px 0;color:#bd334b}
+.trouble-box p{margin:0;color:#7b5860;font-size:13px}
+.side{display:flex;flex-direction:column;gap:12px}
+.side-card{padding:14px}
+.side-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.side-title span{color:var(--muted);font-size:11px;font-weight:400}
+.param{margin-bottom:13px}
+.param:last-child{margin-bottom:0}
+.param-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:#536274}
+.param-top label{font-weight:600}
+.input-line{display:flex;align-items:center;gap:8px}
+.num{width:100%;min-width:0;border:0;border-bottom:1px solid #cbd5df;background:transparent;padding:4px 2px;color:#334155;outline:none;font-size:16px;font-weight:600}
+.num:focus{border-color:var(--blue)}
+.num.invalid{border-color:var(--red);color:var(--red)}
+.unit{font-size:12px;color:var(--muted);white-space:nowrap}
+.range{width:100%;margin:8px 0 0;accent-color:var(--blue);cursor:pointer}
+.limits{display:flex;justify-content:space-between;color:#9aa6b2;font-size:9px;margin-top:-2px}
+.error{min-height:14px;color:var(--red);font-size:10px;margin-top:3px}
+.select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;color:#39485a;outline:none}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;margin:11px 0;color:#5a6878;font-size:12px}
+.switch{position:relative;display:inline-block;width:44px;height:24px;flex:none;cursor:pointer}
+.switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:2;cursor:pointer}
+.switch-ui{position:absolute;inset:0;border-radius:20px;background:#cbd5df;pointer-events:none;transition:background .2s}
+.switch-ui:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px #0002}
+.switch input:checked+.switch-ui{background:var(--blue)}
+.switch input:checked+.switch-ui:before{transform:translateX(20px)}
+.switch input:focus-visible+.switch-ui{outline:3px solid #3785c855;outline-offset:3px}
+.switch input:disabled{cursor:not-allowed}
+.switch:has(input:disabled){opacity:.5;cursor:not-allowed}
+.bottom{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:stretch}
+.metrics-card{padding:13px 15px}
+.metrics-title{font-size:12px;font-weight:700;color:#536274;margin-bottom:10px}
+.metrics{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.metric{border-right:1px solid #e8edf2;padding:0 8px}
+.metric:first-child{padding-left:0}
+.metric:last-child{border:0}
+.metric small{display:block;color:#8793a0;font-size:10px;margin-bottom:4px}
+.metric strong{font-size:16px;color:#34465a;font-variant-numeric:tabular-nums}
+.metric em{font-size:10px;color:#8694a2;font-style:normal}
+.toolbar{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:7px;padding:9px}
+.tool{
+  border:1px solid #c9dff0;
+  background:#e4f1fb;
+  color:#2378b8;
+  border-radius:8px;
+  padding:9px 12px;
+  cursor:pointer;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+.tool:hover:not(:disabled){
+  background:#d3e9f8;
+  border-color:#9fc7e5;
+  color:#185f91;
+}
+.tool.primary{background:#e4f1fb;color:#2378b8}
+.toolbar .tool.selected,
+.toolbar .tool.selected:hover{
+  background:#e1e4e8;
+  border-color:#c5cbd2;
+  color:#667085;
+  box-shadow:inset 0 1px 2px #0000000d;
+}
+.tool:disabled{opacity:.4;cursor:not-allowed}
+.speed-row{display:flex;gap:5px;align-items:center;margin-top:8px}
+.speed-row button{flex:1;border:1px solid var(--line);background:white;color:#697789;border-radius:6px;padding:6px 3px;font-size:11px;cursor:pointer}
+.speed-row button.active{background:#e8f3fc;border-color:#8bb9de;color:#216b9d;font-weight:700}
+.small-note{font-size:10px;color:#8995a3;margin-top:8px;line-height:1.4}
+.bank-btn{width:100%;margin-top:9px;border:1px solid #b8cddd;background:#f3f8fc;color:#3b6f95;border-radius:8px;padding:9px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.bank-btn.active{background:#e6f6ef;border-color:#8dcab0;color:#247957}
+.bank-btn:disabled{opacity:.4;cursor:not-allowed}
+
+.phasor-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-top:14px;padding:15px}
+.phasor-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}
+.phasor-head h2{font-size:14px;margin:0}
+.phasor-head p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.sequence-control{display:flex;align-items:center;gap:8px;color:#536274;font-size:12px;white-space:nowrap}
+.sequence-control select{border:1px solid var(--line);border-radius:7px;background:#fbfcfd;color:#39485a;padding:7px 9px}
+.phasor-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:13px;align-items:start}
+.phasor-canvas-wrap{background:#fbfdff;border:1px solid #e5ebf1;border-radius:10px;overflow:hidden}
+#phasorCanvas{display:block;width:100%;height:auto}
+.phasor-readouts{display:flex;flex-direction:column;gap:9px}
+.phasor-group{border:1px solid #e5ebf1;border-radius:9px;padding:10px 11px;background:#fcfdff}
+.phasor-group h3{font-size:11px;margin:0 0 7px;color:#536274;text-transform:uppercase;letter-spacing:.4px}
+.phasor-value{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#697789;padding:3px 0;border-bottom:1px solid #eef1f4}
+.phasor-value:last-child{border-bottom:0}
+.phasor-value strong{font-size:11px;color:#33465a;font-variant-numeric:tabular-nums;text-align:right}
+.phasor-options{display:flex;flex-wrap:wrap;gap:15px;margin-top:11px;color:#5f6d7c;font-size:11px}
+.phasor-options label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.phasor-options input{accent-color:var(--blue)}
+.phasor-note{margin:10px 0 0;color:#83909e;font-size:10px;line-height:1.5}
+@media(max-width:1050px){.phasor-layout{grid-template-columns:1fr}.phasor-readouts{display:grid;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.phasor-head{align-items:flex-start;flex-direction:column}.phasor-readouts{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.phasor-readouts{grid-template-columns:1fr}.sequence-control{width:100%;justify-content:space-between}}
+
+
+/* Tema terang dan gelap */
+body[data-theme="dark"] .stage-head,
+body[data-theme="dark"] .side-card,
+body[data-theme="dark"] .metrics-card,
+body[data-theme="dark"] .phasor-card,
+body[data-theme="dark"] .toolbar{background:var(--paper);color:var(--ink);border-color:var(--line)}
+body[data-theme="dark"] .stage-head{border-bottom-color:var(--line)}
+body[data-theme="dark"] .readout{background:#0b4935ed;border-color:#28604b}
+body[data-theme="dark"] .readout-title,
+body[data-theme="dark"] .readout-row,
+body[data-theme="dark"] .readout-row strong{color:#e2efe6}
+body[data-theme="dark"] .stage-note{color:#a9d2b7}
+body[data-theme="dark"] .stage-note strong{color:#8ec8a1}
+body[data-theme="dark"] .cursor-hint{background:#0b4935e8;border-color:#28604b;color:#d0e2d5}
+body[data-theme="dark"] .stage-trouble{background:#043927df}
+body[data-theme="dark"] .trouble-box{background:#0b4935;border-color:#8b5360}
+body[data-theme="dark"] .trouble-box p{color:#e1c5ca}
+body[data-theme="dark"] .num{color:#edf6ef;border-color:#47745e}
+body[data-theme="dark"] .select,
+body[data-theme="dark"] .sequence-control select{background:#103f30;color:#e6f1e9;border-color:#28604b}
+body[data-theme="dark"] .param-top,
+body[data-theme="dark"] .toggle-row,
+body[data-theme="dark"] .metrics-title,
+body[data-theme="dark"] .phasor-group h3,
+body[data-theme="dark"] .phasor-value{color:#c4d9ca}
+body[data-theme="dark"] .metric{border-color:#28604b}
+body[data-theme="dark"] .metric strong,
+body[data-theme="dark"] .phasor-value strong{color:#edf6ef}
+body[data-theme="dark"] .phasor-canvas-wrap,
+body[data-theme="dark"] .phasor-group{background:#0b4935;border-color:#28604b}
+body[data-theme="dark"] .speed-row button{background:#103f30;color:#d5e7da;border-color:#28604b}
+body[data-theme="dark"] .speed-row button.active{background:#1a5a42;color:#fff;border-color:#6da987}
+body[data-theme="dark"] .bank-btn{background:#123f30;color:#d8eee0;border-color:#47745e}
+body[data-theme="dark"] .bank-btn.active{background:#1a5a42;color:#e6f7eb;border-color:#6da987}
+body[data-theme="dark"] .tool{background:#173f35;color:#a9d5ba;border-color:#32664f}
+body[data-theme="dark"] .tool:hover:not(:disabled){background:#205640;color:#fff}
+body[data-theme="dark"] .toolbar .tool.selected,
+body[data-theme="dark"] .toolbar .tool.selected:hover{background:#53665b;color:#fff;border-color:#718579}
+body[data-theme="dark"] .phasor-note,
+body[data-theme="dark"] .small-note,
+body[data-theme="dark"] .footer{color:#a9c4b2}
+body[data-theme="dark"] .phasor-options{color:#d0e2d5}
+body[data-theme="dark"] .phasor-options input{accent-color:#83c39a}
+body[data-theme="dark"] .system-pill{background:#164d38;color:#bce8c9}
+body[data-theme="dark"] .system-pill.warn{background:#59431e;color:#ffe0a0}
+body[data-theme="dark"] .system-pill.trouble{background:#5a2632;color:#ffd7de}
+
+.footer{text-align:center;color:#98a3af;font-size:10px;padding:13px 0 2px}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) 300px}.metrics{grid-template-columns:repeat(4,1fr)}.bottom{grid-template-columns:1fr}}
+@media(max-width:760px){.app{padding:10px}.workspace{grid-template-columns:1fr}.stage{min-height:390px}#waveCanvas{min-height:390px}.side{display:grid;grid-template-columns:1fr 1fr}.side-card:last-child{grid-column:1/-1}.metrics{grid-template-columns:repeat(4,1fr)}.toolbar{flex-wrap:wrap;justify-content:center}}
+@media(max-width:480px){.header{align-items:flex-start}.brand h1{font-size:17px}.brand p{max-width:230px}.system-pill{font-size:10px;padding:7px}.side{grid-template-columns:1fr}.side-card:last-child{grid-column:auto}.readout{transform:scale(.88);transform-origin:top left}.stage-note strong{font-size:17px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{border-right:0;border-bottom:1px solid #e8edf2;padding:6px 3px}.stage{min-height:340px}#waveCanvas{min-height:340px}}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header class="header">
+  <div class="brand">
+    <div class="brand-icon" aria-label="Logo resistor">
+      <svg width="34" height="22" viewBox="0 0 100 48" role="img" aria-label="Resistor">
+        <path d="M2 24 H18 L27 8 L39 40 L51 8 L63 40 L75 8 L84 24 H98" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>FITRI NURALIFAH 2501010078</h1>
+    </div>
+  </div>
+  <div class="header-actions"><button class="theme-btn" id="themeToggle" type="button" aria-label="Ganti mode warna">🌙 Mode Gelap</button><div class="system-pill" id="systemPill"><span class="led"></span><span id="systemText">SISTEM NORMAL</span></div></div>
+</header>
+
+<div class="alert" id="systemAlert" role="alert">
+  <strong>⚠ SYSTEM TROUBLE — SIMULASI DIHENTIKAN</strong>
+  <span id="alertText">Periksa kembali parameter yang dimasukkan.</span>
+</div>
+
+<main class="workspace">
+  <section class="stage-card">
+    <div class="stage-head">
+      <h2>Simulasi Gelombang AC</h2>
+      <small id="runState">Siap dijalankan</small>
+    </div>
+    <div class="stage">
+      <canvas id="waveCanvas" width="1000" height="590"></canvas>
+
+      <div class="readout">
+        <div class="readout-title">Variabel Sistem</div>
+        <div class="readout-row"><span>Tegangan fasa</span><strong id="readV">220 V</strong></div>
+        <div class="readout-row"><span>Tegangan antar-fasa</span><strong id="readVL">381.05 V</strong></div>
+        <div class="readout-row"><span>Arus line (Y)</span><strong id="readI">0.00 A</strong></div>
+        <div class="readout-row"><span>Frekuensi</span><strong id="readF">50 Hz</strong></div>
+        <div class="readout-row"><span>Sudut fasa</span><strong id="readPhi">0°</strong></div>
+        <div class="readout-row"><span>Faktor daya</span><strong id="readPF">1.000</strong></div>
+        <div style="height:1px;background:#e7ebef;margin:7px 0"></div>
+        <div class="readout-row"><span>Tegangan sesaat</span><strong id="instantV">0.00 V</strong></div>
+        <div class="readout-row"><span>Arus sesaat</span><strong id="instantI">0.00 A</strong></div>
+        <div class="readout-row"><span>Sudut titik</span><strong id="sampleAngle">0.0°</strong></div>
+        <div class="readout-row"><span>Waktu titik</span><strong id="sampleTime">0.00 ms</strong></div>
+      </div>
+
+      <div class="stage-note">
+        Puncak tegangan fasa
+        <strong id="vPeakHeadline">311.1 V</strong>
+      </div>
+
+      <div class="cursor-hint" id="cursorHint">Jeda simulasi, lalu geser titik bulat untuk membaca nilai sesaat</div>
+
+      <div class="stage-trouble" id="stageTrouble">
+        <div class="trouble-box">
+          <div class="trouble-icon">⚠</div>
+          <h3>SISTEM TIDAK NORMAL</h3>
+          <p>Parameter tidak valid. Gelombang dihentikan sampai seluruh nilai diperbaiki.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="side-card">
+      <div class="side-title">Parameter Beban <span>RLC seri</span></div>
+
+      <div class="param">
+        <div class="param-top"><label for="rInput">Resistor (R per fasa)</label><span>10–500 Ω</span></div>
+        <div class="input-line">
+          <input class="num" id="rInput" type="text" inputmode="decimal" value="100">
+          <span class="unit">Ω</span>
+        </div>
+        <input class="range" id="rRange" type="range" min="10" max="500" step="1" value="100">
+        <div class="limits"><span>10 Ω</span><span>500 Ω</span></div>
+        <div class="error" id="rError"></div>
+      </div>
+
+      <div class="param">
+        <div class="param-top"><label for="lInput">Induktor (L)</label><span>0–1000 mH</span></div>
+        <div class="input-line">
+          <input class="num" id="lInput" type="text" inputmode="decimal" value="200">
+          <span class="unit">mH</span>
+        </div>
+        <input class="range" id="lRange" type="range" min="0" max="1000" step="1" value="200">
+        <div class="limits"><span>0 mH</span><span>1000 mH</span></div>
+        <div class="error" id="lError"></div>
+      </div>
+
+      <div class="param">
+        <div class="param-top"><label for="cInput">Kapasitor (C)</label><span>1–500 µF</span></div>
+        <div class="input-line">
+          <input class="num" id="cInput" type="text" inputmode="decimal" value="100">
+          <span class="unit">µF</span>
+        </div>
+        <input class="range" id="cRange" type="range" min="1" max="500" step="1" value="100">
+        <div class="limits"><span>1 µF</span><span>500 µF</span></div>
+        <div class="error" id="cError"></div>
+      </div>
+
+      <label class="param-top" for="preset">Pilihan jenis beban</label>
+      <select class="select" id="preset">
+        <option value="custom">Pengaturan manual</option>
+        <option value="resistive">Beban resistif murni</option>
+        <option value="inductive">Beban induktif</option>
+        <option value="capacitive">Beban kapasitif</option>
+        <option value="bank">Beban induktif + kapasitor bank</option>
+      </select>
+      <button class="bank-btn" id="bankBtn" type="button">＋ Aktifkan Kapasitor Bank</button>
+    </section>
+
+    <section class="side-card">
+      <div class="side-title">Parameter Sumber <span>3 fasa</span></div>
+
+      <div class="param">
+        <div class="param-top"><label for="vInput">Tegangan fasa RMS (Vph)</label><span>1–500 V</span></div>
+        <div class="input-line">
+          <input class="num" id="vInput" type="text" inputmode="decimal" value="220">
+          <span class="unit">V</span>
+        </div>
+        <div class="error" id="vError"></div>
+        <div class="small-note">Tegangan masukan dianggap tegangan fasa-ke-netral. Tegangan antar-fasa dihitung √3 × Vph.</div>
+      </div>
+
+      <div class="param">
+        <div class="param-top"><label for="fInput">Frekuensi (f)</label><span>1–1000 Hz</span></div>
+        <div class="input-line">
+          <input class="num" id="fInput" type="text" inputmode="decimal" value="50">
+          <span class="unit">Hz</span>
+        </div>
+        <div class="error" id="fError"></div>
+      </div>
+    </section>
+
+    <section class="side-card">
+      <div class="side-title">Pengaturan Tampilan</div>
+
+      <div class="toggle-row">
+        <label for="peakToggle">Nilai puncak maksimum/minimum</label>
+        <label class="switch" aria-label="Aktifkan atau nonaktifkan penanda nilai puncak"><input type="checkbox" id="peakToggle" checked><span class="switch-ui"></span></label>
+      </div>
+
+      <div class="toggle-row">
+        <label for="phaseToggle">Tampilkan sudut fasa</label>
+        <label class="switch" aria-label="Aktifkan atau nonaktifkan tampilan sudut fasa"><input type="checkbox" id="phaseToggle" checked><span class="switch-ui"></span></label>
+      </div>
+
+      <div class="toggle-row">
+        <label for="gridToggle">Tampilkan garis kisi</label>
+        <label class="switch" aria-label="Aktifkan atau nonaktifkan garis kisi"><input type="checkbox" id="gridToggle" checked><span class="switch-ui"></span></label>
+      </div>
+
+      <div class="small-note">Kurva tegangan dan arus menggunakan skala visual terpisah agar puncak keduanya mudah dibaca. Angka puncak menunjukkan nilai fisik hasil perhitungan.</div>
+    </section>
+  </aside>
+</main>
+
+
+<section class="phasor-card">
+  <div class="phasor-head">
+    <div>
+      <h2>Diagram Fasor Sistem Tiga Fasa</h2>
+      <p>Panjang dan sudut arus berubah otomatis mengikuti nilai R, L, C, tegangan, dan frekuensi</p>
+    </div>
+    <div class="sequence-control">
+      <label for="sequenceSelect">Urutan fasa</label>
+      <select id="sequenceSelect">
+        <option value="ABC">ABC (positif)</option>
+        <option value="ACB">ACB (negatif)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="phasor-layout">
+    <div class="phasor-canvas-wrap">
+      <canvas id="phasorCanvas" width="1000" height="470"></canvas>
+    </div>
+
+    <div class="phasor-readouts">
+      <div class="phasor-group">
+        <h3>Tegangan fasa (Vph)</h3>
+        <div class="phasor-value"><span>VAN</span><strong id="vAnVal">220 ∠ 0° V</strong></div>
+        <div class="phasor-value"><span>VBN</span><strong id="vBnVal">220 ∠ -120° V</strong></div>
+        <div class="phasor-value"><span>VCN</span><strong id="vCnVal">220 ∠ +120° V</strong></div>
+      </div>
+
+      <div class="phasor-group">
+        <h3>Tegangan antar-fasa (VLL)</h3>
+        <div class="phasor-value"><span>VAB</span><strong id="vAbVal">381 ∠ +30° V</strong></div>
+        <div class="phasor-value"><span>VBC</span><strong id="vBcVal">381 ∠ -90° V</strong></div>
+        <div class="phasor-value"><span>VCA</span><strong id="vCaVal">381 ∠ +150° V</strong></div>
+      </div>
+
+      <div class="phasor-group">
+        <h3>Arus fasa (Y)</h3>
+        <div class="phasor-value"><span>IA</span><strong id="iAVal">0 ∠ 0° A</strong></div>
+        <div class="phasor-value"><span>IB</span><strong id="iBVal">0 ∠ -120° A</strong></div>
+        <div class="phasor-value"><span>IC</span><strong id="iCVal">0 ∠ +120° A</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phasor-options">
+    <label><input type="checkbox" id="showPhaseV" checked> Tegangan fasa</label>
+    <label><input type="checkbox" id="showLineV" checked> Tegangan antar-fasa</label>
+    <label><input type="checkbox" id="showCurrent" checked> Arus fasa</label>
+  </div>
+
+  <p class="phasor-note" id="phasorNote">
+    Asumsi: sistem tiga fasa seimbang dengan sambungan bintang (Y). Masukan V adalah tegangan fasa-ke-netral; tegangan antar-fasa = √3 × Vph. Pada sambungan Y, arus line sama dengan arus fasa. Diagram memakai urutan fasa ABC.
+  </p>
+</section>
+
+<section class="bottom">
+  <div class="metrics-card">
+    <div class="metrics-title">Hasil Perhitungan Total Sistem 3 Fasa</div>
+    <div class="metrics">
+      <div class="metric"><small>Arus Line (I)</small><strong id="iOut">0.00</strong> <em>A</em></div>
+      <div class="metric"><small>Impedansi Fasa (Z)</small><strong id="zOut">0.00</strong> <em>Ω</em></div>
+      <div class="metric"><small>Daya Aktif (P)</small><strong id="pOut">0.00</strong> <em>W</em></div>
+      <div class="metric"><small>Daya Reaktif (Q)</small><strong id="qOut">0.00</strong> <em>VAR</em></div>
+      <div class="metric"><small>Daya Semu (S)</small><strong id="sOut">0.00</strong> <em>VA</em></div>
+      <div class="metric"><small>Faktor Daya</small><strong id="pfOut">1.000</strong></div>
+      <div class="metric"><small>Sudut Fasa</small><strong id="phiOut">0.0</strong> <em>°</em></div>
+    </div>
+  </div>
+
+  <nav class="toolbar" aria-label="Kontrol simulasi">
+    <button class="tool primary" id="startBtn" type="button" aria-pressed="false">▶ Mulai</button>
+    <button class="tool" id="pauseBtn" type="button" aria-pressed="false">Ⅱ Pause / Jeda</button>
+    <button class="tool" id="restartBtn" type="button" aria-pressed="false">↶ Ulangi</button>
+    <button class="tool" id="resetBtn" type="button" aria-pressed="false">⟳ Reset</button>
+    <button class="tool" id="fullscreenBtn" type="button" aria-pressed="false">□ Layar penuh</button>
+  </nav>
+</section>
+
+<div class="footer">
+  SIMULASI RANGKAIAN AC TIGA FASA SEIMBANG • Model beban RLC per fasa sambungan Y
+</div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const DEFAULTS = { R:100, L:200, C:100, V:220, f:50 };
+
+const configs = [
+  {key:"R", input:"rInput", slider:"rRange", error:"rError", min:10, max:500, label:"Resistor", unit:"Ω"},
+  {key:"L", input:"lInput", slider:"lRange", error:"lError", min:0, max:1000, label:"Induktor", unit:"mH"},
+  {key:"C", input:"cInput", slider:"cRange", error:"cError", min:1, max:500, label:"Kapasitor", unit:"µF"},
+  {key:"V", input:"vInput", slider:null, error:"vError", min:1, max:500, label:"Tegangan", unit:"V"},
+  {key:"f", input:"fInput", slider:null, error:"fError", min:1, max:1000, label:"Frekuensi", unit:"Hz"}
+];
+
+let params = {...DEFAULTS};
+let bankOn = false;
+let phaseSequence = "ABC";
+let isRunning = false;
+let hasStarted = false;
+let trouble = false;
+let phase = 0;
+let speed = 1;
+// Posisi penanda bersama untuk kurva tegangan dan arus (0 sampai 1).
+let cursorPosition = 0.82;
+let isDraggingCursor = false;
+let activePointerId = null;
+let lastFrame = null;
+let lastClockUpdate = 0;
+
+const BASE_VISUAL_HZ = 0.42;
+const fmt = (n, d=2) => Number(n).toFixed(d);
+
+// Mode warna: terang menggunakan hijau #3F704D, gelap menggunakan #043927.
+function applyTheme(theme) {
+  const selected = theme === "dark" ? "dark" : "light";
+  document.body.dataset.theme = selected;
+  const button = $("themeToggle");
+  button.textContent = selected === "dark" ? "☀️ Mode Terang" : "🌙 Mode Gelap";
+  button.setAttribute("aria-pressed", String(selected === "dark"));
+  button.setAttribute("aria-label", selected === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap");
+  if (!trouble) {
+    const d = calculate();
+    drawWave(d);
+    drawPhasor(d);
+  }
+}
+
+$("themeToggle").addEventListener("click", () => {
+  applyTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+});
+
+// -------------------------------
+// Validasi nilai parameter
+// -------------------------------
+function parseValue(cfg) {
+  const raw = $(cfg.input).value.trim();
+
+  if (!raw) return {ok:false, message:"Nilai wajib diisi."};
+
+  if (!/^\d+(?:[.,]\d+)?$/.test(raw)) {
+    return {ok:false, message:"Masukkan angka saja, contoh 100 atau 12,5."};
+  }
+
+  const value = Number(raw.replace(",", "."));
+
+  if (!Number.isFinite(value)) {
+    return {ok:false, message:"Nilai tidak valid."};
+  }
+
+  if (value < cfg.min || value > cfg.max) {
+    return {ok:false, message:`Batas nilai ${cfg.min}–${cfg.max} ${cfg.unit}.`};
+  }
+
+  return {ok:true, value};
+}
+
+function setTrouble(errors) {
+  trouble = true;
+  isRunning = false;
+  lastFrame = null;
+
+  $("systemPill").className = "system-pill trouble";
+  $("systemText").textContent = "SYSTEM TROUBLE";
+  $("systemAlert").classList.add("show");
+  $("alertText").textContent = errors.join(" • ");
+  $("stageTrouble").classList.add("show");
+
+  $("startBtn").disabled = true;
+  $("bankBtn").disabled = true;
+  $("runState").textContent = "Gangguan parameter — simulasi berhenti";
+
+  drawTroubleCanvas();
+  updateClockText();
+}
+
+function clearTrouble() {
+  trouble = false;
+  $("systemAlert").classList.remove("show");
+  $("stageTrouble").classList.remove("show");
+  $("startBtn").disabled = false;
+  $("bankBtn").disabled = false;
+  updateClockText();
+}
+
+function validateAll() {
+  const next = {};
+  const errors = [];
+
+  configs.forEach(cfg => {
+    const result = parseValue(cfg);
+    const field = $(cfg.input);
+
+    field.classList.toggle("invalid", !result.ok);
+    $(cfg.error).textContent = result.ok ? "" : result.message;
+    field.setAttribute("aria-invalid", String(!result.ok));
+
+    if (result.ok) {
+      next[cfg.key] = result.value;
+      if (cfg.slider) $(cfg.slider).value = result.value;
+    } else {
+      errors.push(cfg.label + ": " + result.message);
+    }
+  });
+
+  if (errors.length) {
+    setTrouble(errors);
+    return false;
+  }
+
+  params = next;
+  clearTrouble();
+  return true;
+}
+
+// -------------------------------
+// Model RLC seri dan kompensasi
+// -------------------------------
+function calculate() {
+  const {R,V,f} = params;
+  const L = params.L / 1000;
+  const C = params.C / 1e6;
+  const omega = 2 * Math.PI * f;
+
+  const XL = omega * L;
+  const XC = 1 / (omega * C);
+  const X = XL - XC;
+
+  // Model satu cabang RLC sebagai impedansi per fasa pada sistem Y seimbang.
+  const Zload = Math.hypot(R, X);
+  const Iload = V / Zload;
+
+  // Daya per fasa sebelum kompensasi.
+  const Pphase = Iload * Iload * R;
+  const QloadPhase = Iload * Iload * X;
+
+  // Kapasitor bank paralel per fasa, target cos phi 0,95 untuk beban induktif.
+  const targetQphase = Pphase * Math.tan(Math.acos(0.95));
+  const QbankPhase = bankOn && QloadPhase > targetQphase
+    ? QloadPhase - targetQphase
+    : 0;
+
+  const Qphase = QloadPhase - QbankPhase;
+  const Sphase = Math.hypot(Pphase, Qphase);
+
+  // Untuk sambungan bintang seimbang: Iline = Iphase.
+  const I = Sphase / V;
+  const Z = V / (I || 1e-12);
+
+  // Besaran daya total tiga fasa.
+  const P = 3 * Pphase;
+  const Q = 3 * Qphase;
+  const S = 3 * Sphase;
+
+  const pf = S ? P / S : 1;
+  const phi = Math.atan2(Qphase, Pphase);
+  const Vline = Math.sqrt(3) * V;
+  const Qbank = 3 * QbankPhase;
+  const Cbank = QbankPhase / (omega * V * V);
+
+  return {
+    R,L,C,V,Vline,f,XL,XC,X,Z,I,P,Q,S,pf,phi,
+    Pphase,Qphase,Sphase,QloadPhase,QbankPhase,Qbank,
+    Cbank,Zload,Iload
+  };
+}
+
+// -------------------------------
+// Update tampilan hasil
+// -------------------------------
+function updateAll() {
+  if (!validateAll()) return;
+
+  const d = calculate();
+
+  $("readV").textContent = fmt(d.V,1) + " V";
+  $("readVL").textContent = fmt(d.Vline,1) + " V";
+  $("readI").textContent = fmt(d.I,2) + " A";
+  $("readF").textContent = fmt(d.f,2) + " Hz";
+  $("readPhi").textContent = fmt(d.phi * 180 / Math.PI,1) + "°";
+  $("readPF").textContent = fmt(d.pf,3);
+  $("vPeakHeadline").textContent = fmt(Math.SQRT2 * d.V,1) + " V";
+
+  $("bankBtn").classList.toggle("active", bankOn);
+  $("bankBtn").textContent = bankOn
+    ? "✓ Kapasitor Bank Aktif"
+    : "＋ Aktifkan Kapasitor Bank";
+
+  $("iOut").textContent = fmt(d.I);
+  $("zOut").textContent = fmt(d.Z);
+  $("pOut").textContent = fmt(d.P);
+  $("qOut").textContent = fmt(d.Q);
+  $("sOut").textContent = fmt(d.S);
+  $("pfOut").textContent = fmt(d.pf,3);
+  $("phiOut").textContent = fmt(d.phi * 180 / Math.PI,1);
+
+  if (trouble) return;
+
+  const pill = $("systemPill");
+  if (d.pf < 0.85) {
+    pill.className = "system-pill warn";
+    $("systemText").textContent = "FAKTOR DAYA RENDAH";
+  } else {
+    pill.className = "system-pill";
+    $("systemText").textContent = "SISTEM NORMAL";
+  }
+
+  drawWave(d);
+  drawPhasor(d);
+  updateClockText();
+}
+
+// -------------------------------
+// Preset jenis beban
+// -------------------------------
+function applyPreset(name) {
+  bankOn = false;
+
+  const presetValues = {
+    resistive: {R:100,L:0,C:500},
+    inductive: {R:100,L:500,C:500},
+    capacitive: {R:100,L:0,C:50},
+    bank: {R:100,L:500,C:500}
+  };
+
+  if (presetValues[name]) {
+    Object.assign(params, presetValues[name]);
+    if (name === "bank") bankOn = true;
+  }
+
+  ["R","L","C"].forEach(key => {
+    const cfg = configs.find(c => c.key === key);
+    $(cfg.input).value = params[key];
+    $(cfg.slider).value = params[key];
+  });
+
+  updateAll();
+}
+
+// -------------------------------
+// Input angka dan slider
+// -------------------------------
+configs.forEach(cfg => {
+  $(cfg.input).addEventListener("input", () => {
+    $("preset").value = "custom";
+    updateAll();
+  });
+
+  if (cfg.slider) {
+    $(cfg.slider).addEventListener("input", e => {
+      $(cfg.input).value = e.target.value;
+      $("preset").value = "custom";
+      updateAll();
+    });
+  }
+});
+
+$("preset").addEventListener("change", e => applyPreset(e.target.value));
+
+// -------------------------------
+// Sorot tombol kontrol yang terakhir ditekan
+// -------------------------------
+function selectToolbarButton(selectedButton) {
+  document.querySelectorAll(".toolbar .tool").forEach(button => {
+    const selected = button === selectedButton;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+
+// Semua tombol toolbar memakai pola warna yang sama:
+// tombol terakhir ditekan menjadi abu-abu, tombol lainnya kembali biru.
+document.querySelector(".toolbar").addEventListener("click", event => {
+  const button = event.target.closest(".tool");
+  if (!button || button.disabled) return;
+  selectToolbarButton(button);
+});
+
+// -------------------------------
+// Tombol simulasi
+// -------------------------------
+$("startBtn").addEventListener("click", () => {
+  if (!validateAll()) return;
+  isRunning = true;
+  hasStarted = true;
+  lastFrame = null;
+  $("runState").textContent = "Simulasi sedang berjalan";
+  updateClockText();
+});
+
+$("pauseBtn").addEventListener("click", () => {
+  isRunning = false;
+  lastFrame = null;
+  if (!trouble) $("runState").textContent = "Simulasi dijeda";
+  updateClockText();
+});
+
+$("restartBtn").addEventListener("click", () => {
+  if (!validateAll()) return;
+  phase = 0;
+  cursorPosition = 0.98;
+  isRunning = true;
+  hasStarted = true;
+  lastFrame = null;
+  $("runState").textContent = "Simulasi dimulai ulang";
+  drawWave(calculate());
+  updateClockText();
+});
+
+$("resetBtn").addEventListener("click", () => {
+  params = {...DEFAULTS};
+  bankOn = false;
+  phaseSequence = "ABC";
+  $("sequenceSelect").value = "ABC";
+  phase = 0;
+  cursorPosition = 0.82;
+  isDraggingCursor = false;
+  speed = 1;
+  isRunning = false;
+  hasStarted = false;
+  trouble = false;
+  lastFrame = null;
+
+  configs.forEach(cfg => {
+    $(cfg.input).value = DEFAULTS[cfg.key];
+    if (cfg.slider) $(cfg.slider).value = DEFAULTS[cfg.key];
+    $(cfg.error).textContent = "";
+    $(cfg.input).classList.remove("invalid");
+    $(cfg.input).setAttribute("aria-invalid","false");
+  });
+
+  $("preset").value = "custom";
+  document.querySelectorAll("[data-speed]").forEach(b => {
+    b.classList.toggle("active", b.dataset.speed === "1");
+  });
+
+  updateAll();
+  $("runState").textContent = "Siap dijalankan";
+});
+
+$("bankBtn")?.addEventListener("click", () => {
+  if (!validateAll()) return;
+  bankOn = !bankOn;
+  updateAll();
+});
+
+document.querySelectorAll("[data-speed]").forEach(button => {
+  button.addEventListener("click", () => {
+    speed = Number(button.dataset.speed);
+    document.querySelectorAll("[data-speed]").forEach(b => {
+      b.classList.toggle("active", b === button);
+    });
+  });
+});
+
+// -------------------------------
+// Pengaturan tampilan grafik
+// -------------------------------
+["peakToggle","phaseToggle","gridToggle"].forEach(id => {
+  $(id).addEventListener("change", () => {
+    if (!trouble) drawWave(calculate());
+  });
+});
+
+["showPhaseV","showLineV","showCurrent"].forEach(id => {
+  $(id).addEventListener("change", () => {
+    if (!trouble) drawPhasor(calculate());
+  });
+});
+
+$("sequenceSelect").addEventListener("change", event => {
+  phaseSequence = event.target.value;
+  if (!trouble) drawPhasor(calculate());
+});
+
+// -------------------------------
+// Canvas helper
+// -------------------------------
+const canvas = $("waveCanvas");
+const ctx = canvas.getContext("2d");
+
+
+// -------------------------------
+// Diagram fasor tiga fasa seimbang
+// -------------------------------
+const phasorCanvas = $("phasorCanvas");
+const phasorCtx = phasorCanvas.getContext("2d");
+
+function wrapAngle(degrees) {
+  let angle = ((degrees + 180) % 360 + 360) % 360 - 180;
+  if (Math.abs(angle) < 0.05) angle = 0;
+  return angle;
+}
+
+function signedAngle(degrees) {
+  const angle = wrapAngle(degrees);
+  return (angle > 0 ? "+" : "") + fmt(angle,1) + "°";
+}
+
+function polarText(magnitude, degrees, unit) {
+  return fmt(magnitude,2) + " ∠ " + signedAngle(degrees) + " " + unit;
+}
+
+function drawPhasorGrid(g, cx, cy, radius, title) {
+  g.save();
+  g.fillStyle = getComputedStyle(document.body).getPropertyValue("--phasor-bg").trim() || "#f8fbfe";
+  g.fillRect(cx-radius-28, 78, radius*2+56, 330);
+
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--phasor-grid").trim() || "#e5ebf1";
+  g.lineWidth = 1;
+  [0.25,0.5,0.75,1].forEach(k => {
+    g.beginPath();
+    g.arc(cx,cy,radius*k,0,Math.PI*2);
+    g.stroke();
+  });
+
+  g.strokeStyle = "#9ba9b8";
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(cx-radius-12,cy);
+  g.lineTo(cx+radius+12,cy);
+  g.moveTo(cx,cy-radius-12);
+  g.lineTo(cx,cy+radius+12);
+  g.stroke();
+
+  g.fillStyle = "#7c8997";
+  g.font = "11px Segoe UI";
+  g.fillText("Re",cx+radius+7,cy+15);
+  g.fillText("Im",cx+7,cy-radius-8);
+
+  g.fillStyle = getComputedStyle(document.body).getPropertyValue("--phasor-text").trim() || "#394a5d";
+  g.font = "700 13px Segoe UI";
+  g.textAlign = "center";
+  g.fillText(title,cx,38);
+  g.textAlign = "left";
+
+  g.fillStyle = "#657487";
+  g.beginPath();
+  g.arc(cx,cy,3,0,Math.PI*2);
+  g.fill();
+  g.restore();
+}
+
+function drawPhasorArrow(g,cx,cy,length,degrees,color,label,dashed=false) {
+  const rad = degrees*Math.PI/180;
+  const x2 = cx + length*Math.cos(rad);
+  const y2 = cy - length*Math.sin(rad);
+
+  g.save();
+  g.strokeStyle = color;
+  g.fillStyle = color;
+  g.lineWidth = dashed ? 2.1 : 3.1;
+  g.setLineDash(dashed ? [7,5] : []);
+  g.beginPath();
+  g.moveTo(cx,cy);
+  g.lineTo(x2,y2);
+  g.stroke();
+  g.setLineDash([]);
+
+  // Kepala panah.
+  const direction = Math.atan2(y2-cy,x2-cx);
+  const head = 11;
+  g.beginPath();
+  g.moveTo(x2,y2);
+  g.lineTo(
+    x2-head*Math.cos(direction-Math.PI/6),
+    y2-head*Math.sin(direction-Math.PI/6)
+  );
+  g.lineTo(
+    x2-head*Math.cos(direction+Math.PI/6),
+    y2-head*Math.sin(direction+Math.PI/6)
+  );
+  g.closePath();
+  g.fill();
+
+  // Label diletakkan dekat kepala panah.
+  const alignRight = Math.cos(rad) < -0.25;
+  const tx = x2 + (alignRight ? -8 : 8);
+  const ty = y2 + (Math.sin(rad) > 0 ? -8 : 15);
+  g.font = "600 11px Segoe UI";
+  g.textAlign = alignRight ? "right" : "left";
+  g.fillText(label,tx,ty);
+  g.restore();
+}
+
+function drawPhasor(d) {
+  const g = phasorCtx;
+  const W = phasorCanvas.width;
+  const H = phasorCanvas.height;
+
+  g.clearRect(0,0,W,H);
+  g.fillStyle = getComputedStyle(document.body).getPropertyValue("--phasor-bg").trim() || "#fbfdff";
+  g.fillRect(0,0,W,H);
+
+  const abc = phaseSequence === "ABC";
+  const phaseAngles = abc ? [0,-120,120] : [0,120,-120];
+  const lineAngles = abc ? [30,-90,150] : [-30,90,-150];
+  const phaseNames = ["VAN","VBN","VCN"];
+  const lineNames = ["VAB","VBC","VCA"];
+  const currentNames = ["IA","IB","IC"];
+  const colors = ["#168bb6","#e69a36","#299b75"];
+  const phiDeg = d.phi*180/Math.PI;
+
+  // Dua bidang kompleks: tegangan di kiri, arus di kanan.
+  const vCx = 250, iCx = 750, cy = 250;
+  const phaseRadius = 91;
+  const lineRadius = phaseRadius*Math.sqrt(3);
+  // Panjang fasor arus mengikuti besar arus line aktual. Skala tetap 24 px/A.
+  // Panjang dibatasi agar ujung panah tetap berada di dalam bidang diagram.
+  const currentRadius = Math.max(4, Math.min(145, d.I * 24));
+
+  drawPhasorGrid(g,vCx,cy,174,"TEGANGAN FASA & ANTAR-FASA");
+  drawPhasorGrid(g,iCx,cy,154,"ARUS TIGA FASA");
+
+  // Garis pemisah dua bidang.
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--phasor-grid").trim() || "#e3eaf1";
+  g.beginPath();
+  g.moveTo(500,65);
+  g.lineTo(500,430);
+  g.stroke();
+
+  // Tegangan fasa-ke-netral: besaran sama, beda sudut 120°.
+  if ($("showPhaseV").checked) {
+    phaseAngles.forEach((angle,i) => {
+      drawPhasorArrow(
+        g,vCx,cy,phaseRadius,angle,colors[i],phaseNames[i],false
+      );
+    });
+  }
+
+  // Tegangan antar-fasa: VLL = akar 3 kali Vph.
+  if ($("showLineV").checked) {
+    lineAngles.forEach((angle,i) => {
+      drawPhasorArrow(
+        g,vCx,cy,lineRadius,angle,colors[i],lineNames[i],true
+      );
+    });
+  }
+
+  // Arus fase seimbang: setiap arus mengikuti sudut beban terhadap tegangan fasanya.
+  if ($("showCurrent").checked) {
+    phaseAngles.forEach((voltageAngle,i) => {
+      const currentAngle = voltageAngle - phiDeg;
+      drawPhasorArrow(
+        g,iCx,cy,currentRadius,currentAngle,colors[i],currentNames[i],false
+      );
+    });
+  }
+
+  // Keterangan skala dan model.
+  g.fillStyle = getComputedStyle(document.body).getPropertyValue("--phasor-text").trim() || "#708092";
+  g.font = "11px Segoe UI";
+  g.textAlign = "center";
+  g.fillText("Vph = "+fmt(d.V,1)+" V RMS  |  VLL = "+fmt(d.Vline,1)+" V RMS",vCx,445);
+  g.fillText("R = "+fmt(d.R,1)+" Ω/fasa  |  Z beban = "+fmt(d.Zload,2)+" Ω",iCx,426);
+  g.fillText("Iline = "+fmt(d.I,3)+" A RMS  |  φ = "+fmt(phiDeg,1)+"°",iCx,445);
+  g.textAlign = "left";
+
+  // Nilai polar untuk semua vektor.
+  $("vAnVal").textContent = polarText(d.V,phaseAngles[0],"V");
+  $("vBnVal").textContent = polarText(d.V,phaseAngles[1],"V");
+  $("vCnVal").textContent = polarText(d.V,phaseAngles[2],"V");
+  $("vAbVal").textContent = polarText(d.Vline,lineAngles[0],"V");
+  $("vBcVal").textContent = polarText(d.Vline,lineAngles[1],"V");
+  $("vCaVal").textContent = polarText(d.Vline,lineAngles[2],"V");
+  $("iAVal").textContent = polarText(d.I,phaseAngles[0]-phiDeg,"A");
+  $("iBVal").textContent = polarText(d.I,phaseAngles[1]-phiDeg,"A");
+  $("iCVal").textContent = polarText(d.I,phaseAngles[2]-phiDeg,"A");
+
+  $("phasorNote").textContent =
+    "Asumsi sistem tiga fasa seimbang sambungan bintang (Y), urutan " +
+    phaseSequence + ". Tegangan fasa sama besar dan terpisah 120°. " +
+    "Tegangan antar-fasa = √3 × Vph dengan pergeseran 30° terhadap tegangan fasa terkait. " +
+    "Arus line sama dengan arus fasa pada sambungan Y. Nilai R adalah resistansi per fasa; perubahan R memperbarui impedansi, besar arus, dan sudut fasor secara langsung. " +
+    "Tanpa kapasitor bank, φ = tan⁻¹(X/R), dengan X = XL − XC. Panjang panah arus memakai skala 24 px/A dan dibatasi agar tetap terlihat di bidang diagram. " +
+    "Daya total: P3φ = 3 Vph Iph cosφ, Q3φ = 3 Vph Iph sinφ, dan S3φ = 3 Vph Iph.";
+}
+
+// Temukan posisi puncak atau lembah terdekat ke tengah grafik.
+function findExtremum(x0, width, phaseOffset, targetAngle) {
+  const centerRatio = 0.5;
+  const angleAtCenter = centerRatio * Math.PI * 4 + phase - phaseOffset;
+  const kCenter = Math.round((angleAtCenter - targetAngle) / (Math.PI * 2));
+  const candidates = [];
+
+  for (let k = kCenter - 3; k <= kCenter + 3; k++) {
+    const angle = targetAngle + 2 * Math.PI * k;
+    const ratio = (angle - phase + phaseOffset) / (Math.PI * 4);
+    if (ratio >= 0 && ratio <= 1) candidates.push(ratio);
+  }
+
+  if (!candidates.length) return null;
+
+  candidates.sort((a,b) => Math.abs(a-centerRatio) - Math.abs(b-centerRatio));
+  return x0 + candidates[0] * width;
+}
+
+function roundedLabel(g, text, x, y, color, align) {
+  g.save();
+  g.font = "600 12px Segoe UI";
+  const padX = 6;
+  const width = g.measureText(text).width + padX * 2;
+  const height = 21;
+
+  let left = align === "right" ? x - width : x;
+  left = Math.max(8, Math.min(canvas.width - width - 8, left));
+
+  g.fillStyle = "rgba(255,255,255,.94)";
+  g.strokeStyle = color;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.roundRect(left, y - height + 4, width, height, 5);
+  g.fill();
+  g.stroke();
+
+  g.fillStyle = color;
+  g.textAlign = "left";
+  g.fillText(text, left + padX, y - 3);
+  g.restore();
+}
+
+function drawPeak(g, x, y, color, label, labelY, align) {
+  g.save();
+
+  g.strokeStyle = color;
+  g.setLineDash([3,4]);
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x, labelY + 2);
+  g.stroke();
+  g.setLineDash([]);
+
+  g.fillStyle = "#fff";
+  g.strokeStyle = color;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(x, y, 5, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+
+  roundedLabel(g, label, x + (align === "right" ? -8 : 8), labelY, color, align);
+  g.restore();
+}
+
+// -------------------------------
+// Gambar gelombang AC
+// -------------------------------
+function drawWave(d) {
+  const W = canvas.width;
+  const H = canvas.height;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--stage").trim() || "#fff8ed";
+  ctx.fillRect(0,0,W,H);
+
+  const x0 = 65;
+  const x1 = W - 35;
+  const plotW = x1 - x0;
+  const mid = 325;
+  const amp = 112;
+  const currentPhase = d.phi;
+
+  // Kisi dan sumbu.
+  if ($("gridToggle").checked) {
+    ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--canvas-grid").trim() || "#eadfce";
+    ctx.lineWidth = 1;
+    for (let i=0;i<=8;i++) {
+      const x = x0 + plotW*i/8;
+      ctx.beginPath(); ctx.moveTo(x,85); ctx.lineTo(x,H-58); ctx.stroke();
+    }
+    for (let i=0;i<=4;i++) {
+      const y = 105 + i*110;
+      ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+    }
+  }
+
+  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--canvas-axis").trim() || "#778494";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x0,mid);
+  ctx.lineTo(x1,mid);
+  ctx.stroke();
+
+  // Tanda sumbu vertikal dan label waktu.
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--canvas-label").trim() || "#758294";
+  ctx.font = "12px Segoe UI";
+  ctx.textAlign = "center";
+  ["0","T/2","T","3T/2","2T"].forEach((t,i) => {
+    const x = x0 + plotW*i/4;
+    ctx.fillText(t,x,H-32);
+  });
+  ctx.textAlign = "left";
+  ctx.fillText("Waktu",x1-38,H-10);
+  ctx.fillText("+",x0-22,mid-amp);
+  ctx.fillText("0",x0-22,mid+4);
+  ctx.fillText("−",x0-22,mid+amp+4);
+
+  // Dua kurva dinormalisasi terpisah agar bentuk dan beda fasanya mudah dilihat.
+  const drawCurve = (phaseOffset,color) => {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    for (let px=0;px<=plotW;px++) {
+      const angle = px/plotW*Math.PI*4 + phase - phaseOffset;
+      const y = mid - amp*Math.sin(angle);
+      if (px===0) ctx.moveTo(x0+px,y);
+      else ctx.lineTo(x0+px,y);
+    }
+    ctx.stroke();
+  };
+
+  // Tegangan tidak bergeser; arus bergeser sesuai sudut fasa.
+  drawCurve(0,"#169fbd");
+  drawCurve(currentPhase,"#e89a35");
+
+  // Garis referensi sudut fasa.
+  if ($("phaseToggle").checked) {
+    ctx.fillStyle = "#4d83b4";
+    ctx.font = "600 14px Segoe UI";
+    ctx.fillText("Sudut fasa φ = " + fmt(currentPhase*180/Math.PI,1) + "°",x0+12,72);
+    ctx.fillStyle = "#169fbd";
+    ctx.fillText("Tegangan V",x0+12,48);
+    ctx.fillStyle = "#d5892f";
+    ctx.fillText("Arus I",x0+125,48);
+  }
+
+  // Nilai maksimum dan minimum yang sebenarnya (nilai puncak).
+  const Vpeak = Math.SQRT2*d.V;
+  const Ipeak = Math.SQRT2*d.I;
+
+  if ($("peakToggle").checked) {
+    const vxMax = findExtremum(x0,plotW,0,Math.PI/2);
+    const vxMin = findExtremum(x0,plotW,0,3*Math.PI/2);
+    const ixMax = findExtremum(x0,plotW,currentPhase,Math.PI/2);
+    const ixMin = findExtremum(x0,plotW,currentPhase,3*Math.PI/2);
+
+    if (vxMax !== null) drawPeak(ctx,vxMax,mid-amp,"#169fbd","+V maks "+fmt(Vpeak,1)+" V",105,"left");
+    if (ixMax !== null) drawPeak(ctx,ixMax,mid-amp,"#e89a35","+I maks "+fmt(Ipeak,2)+" A",135,"right");
+
+    if (vxMin !== null) drawPeak(ctx,vxMin,mid+amp,"#169fbd","−V min "+fmt(-Vpeak,1)+" V",H-62,"left");
+    if (ixMin !== null) drawPeak(ctx,ixMin,mid+amp,"#e89a35","−I min "+fmt(-Ipeak,2)+" A",H-35,"right");
+  }
+
+  // ---------------------------------
+  // PENANDA TITIK UKUR PADA DUA KURVA
+  // ---------------------------------
+  const cursorX = x0 + cursorPosition * plotW;
+  const cursorAngle = 4 * Math.PI * cursorPosition + phase;
+  const voltageWave = Math.sin(cursorAngle);
+  const currentWave = Math.sin(cursorAngle - currentPhase);
+  const cursorYV = mid - amp * voltageWave;
+  const cursorYI = mid - amp * currentWave;
+
+  // Nilai sesaat menggunakan amplitudo fisik, bukan tinggi visual kurva.
+  const vInstant = Math.SQRT2 * d.V * voltageWave;
+  const iInstant = Math.SQRT2 * d.I * currentWave;
+  const angleDegrees = ((cursorAngle * 180 / Math.PI) % 360 + 360) % 360;
+  const timeMs = angleDegrees / 360 / d.f * 1000;
+
+  $("instantV").textContent = fmt(vInstant, 2) + " V";
+  $("instantI").textContent = fmt(iInstant, 3) + " A";
+  $("sampleAngle").textContent = fmt(angleDegrees, 1) + "°";
+  $("sampleTime").textContent = fmt(timeMs, 2) + " ms";
+
+  // Garis penunjuk vertikal pada posisi waktu yang sama.
+  ctx.save();
+  ctx.strokeStyle = "#697789";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(cursorX, 88);
+  ctx.lineTo(cursorX, H - 58);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Titik tegangan: lingkaran putih dengan inti biru.
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#169fbd";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cursorX, cursorYV, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#169fbd";
+  ctx.beginPath();
+  ctx.arc(cursorX, cursorYV, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Titik arus: lingkaran putih dengan inti jingga.
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#e89a35";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cursorX, cursorYI, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#e89a35";
+  ctx.beginPath();
+  ctx.arc(cursorX, cursorYI, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  $("cursorHint").textContent = isRunning
+    ? "Penanda bergerak mengikuti gelombang dari kanan ke kiri"
+    : "Simulasi dijeda: geser titik bulat atau klik grafik untuk membaca nilai sesaat";
+  canvas.style.cursor = isRunning || trouble ? "default" : "ew-resize";
+
+  // Penjelasan skala.
+  ctx.fillStyle = "#8b8b85";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("Skala vertikal kurva V dan I dinormalisasi terpisah; label puncak menunjukkan nilai aktual.",x0,H-10);
+}
+
+// ---------------------------------
+// DRAG PENANDA SAAT SIMULASI DIJEDA
+// ---------------------------------
+function pointerToWavePosition(event) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * (canvas.width / rect.width);
+  const x0 = 65;
+  const plotW = canvas.width - 35 - x0;
+  return Math.max(0, Math.min(1, (x - x0) / plotW));
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (isRunning || trouble) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const y = (event.clientY - rect.top) * (canvas.height / rect.height);
+  if (y < 80 || y > canvas.height - 50) return;
+
+  cursorPosition = pointerToWavePosition(event);
+  isDraggingCursor = true;
+  activePointerId = event.pointerId;
+  canvas.setPointerCapture(event.pointerId);
+  drawWave(calculate());
+  event.preventDefault();
+});
+
+canvas.addEventListener("pointermove", event => {
+  if (!isDraggingCursor || event.pointerId !== activePointerId) return;
+  if (isRunning || trouble) return;
+
+  cursorPosition = pointerToWavePosition(event);
+  drawWave(calculate());
+  event.preventDefault();
+});
+
+function stopCursorDrag(event) {
+  if (event.pointerId !== activePointerId) return;
+  isDraggingCursor = false;
+  activePointerId = null;
+}
+
+canvas.addEventListener("pointerup", stopCursorDrag);
+canvas.addEventListener("pointercancel", stopCursorDrag);
+canvas.addEventListener("lostpointercapture", () => {
+  isDraggingCursor = false;
+  activePointerId = null;
+});
+
+// -------------------------------
+// Gangguan pada area grafik
+// -------------------------------
+function drawTroubleCanvas() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#fff4f5";
+  ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = "#efc4cb";
+  ctx.setLineDash([8,6]);
+  ctx.strokeRect(35,35,W-70,H-70);
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#c63e55";
+  ctx.textAlign = "center";
+  ctx.font = "700 26px Segoe UI";
+  ctx.fillText("SYSTEM TROUBLE",W/2,H/2-15);
+  ctx.font = "15px Segoe UI";
+  ctx.fillText("Parameter tidak valid — simulasi dihentikan",W/2,H/2+18);
+  ctx.textAlign = "left";
+}
+
+// -------------------------------
+// Status dan jam simulasi
+// -------------------------------
+function updateClockText() {
+  if (trouble) {
+    $("runState").textContent = "Gangguan parameter";
+  } else if (isRunning) {
+    $("runState").textContent = "Simulasi berjalan";
+  } else if (hasStarted) {
+    $("runState").textContent = "Simulasi dijeda";
+  } else {
+    $("runState").textContent = "Siap dijalankan";
+  }
+}
+
+// -------------------------------
+// Animasi gelombang
+// -------------------------------
+function animate(timestamp) {
+  if (lastFrame === null) lastFrame = timestamp;
+
+  const dt = Math.min((timestamp-lastFrame)/1000,1/30);
+  lastFrame = timestamp;
+
+  if (isRunning && !trouble) {
+    const d = calculate();
+
+    // Kecepatan visual lambat, sementara frekuensi perhitungan tetap sesuai input.
+    const visualHz = Math.max(0.08,Math.min(1.2,BASE_VISUAL_HZ*(d.f/50)));
+    const deltaPhase = 2 * Math.PI * visualHz * dt * speed;
+
+    // Fase bertambah secara kontinu sehingga puncak gelombang bergeser ke kiri (scroll waktu).
+    phase = (phase + deltaPhase) % (2 * Math.PI);
+
+    // Penanda bergerak dari kanan ke kiri dengan kecepatan fasa gelombang.
+    cursorPosition -= deltaPhase / (4 * Math.PI);
+    if (cursorPosition < 0) cursorPosition += 1;
+
+    drawWave(d);
+  }
+
+  if (timestamp-lastClockUpdate > 500) {
+    updateClockText();
+    lastClockUpdate = timestamp;
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// -------------------------------
+// Layar penuh
+// -------------------------------
+$("fullscreenBtn").addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      $("fullscreenBtn").textContent = "▣ Keluar layar penuh";
+    } else {
+      await document.exitFullscreen();
+      $("fullscreenBtn").textContent = "□ Layar penuh";
+    }
+  } catch {
+    $("runState").textContent = "Mode layar penuh tidak tersedia di browser ini";
+  }
+});
+
+document.addEventListener("fullscreenchange", () => {
+  $("fullscreenBtn").textContent =
+    document.fullscreenElement ? "▣ Keluar layar penuh" : "□ Layar penuh";
+});
+
+// -------------------------------
+// Inisialisasi
+// -------------------------------
+applyTheme("light");
+updateAll();
+requestAnimationFrame(animate);
+
+})();
+</script>
+</body>
+</html>
